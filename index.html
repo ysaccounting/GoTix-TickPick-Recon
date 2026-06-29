@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Purchase Reconciliation</title>
+<title>GoTickets/TickPick Reconciliation</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -87,10 +87,10 @@
 <body>
 <div class="card">
   <div class="card-body">
-    <div class="card-title">Purchase Reconciliation</div>
-    <div class="card-sub">Upload the broker order exports (TickPick ACH and/or GoTickets orders) and the TicketVault Purchase Details exports. Set the platform on each file — and the broker on each order file — then reconcile. Every broker order is matched to Purchase Details by order number and checked for amount.</div>
+    <div class="card-title">GoTickets/TickPick Reconciliation</div>
+    <div class="card-sub">Reconcile ACH purchase reports from GoTickets and TickPick against purchase details reports from TicketVault.</div>
 
-    <div class="section-label">Purchase Details</div>
+    <div class="section-label">Purchase Details - Upload vendor-specific purchase details reports from TicketVault</div>
     <div class="dropzone" id="dzDetails" data-key="details">
       <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
       <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
@@ -98,20 +98,13 @@
     </div>
     <div class="file-list" id="listDetails"></div>
 
-    <div class="section-label spaced">Broker Order Files</div>
+    <div class="section-label spaced">ACH Purchase Reports - Upload ACH purchase reports from GoTickets and TickPick.</div>
     <div class="dropzone" id="dzBroker" data-key="broker">
       <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
       <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
       <div class="dropzone-hint">Choose a platform and broker per file &middot; .xlsx / .xlsm / .csv</div>
     </div>
     <div class="file-list" id="listBroker"></div>
-
-    <div class="tol-row">
-      <label for="tol">Amount tolerance</label>
-      <span class="dollar">$</span>
-      <input type="text" id="tol" value="0.05" inputmode="decimal">
-      <span class="tol-hint">amounts within this difference count as a match</span>
-    </div>
 
     <div class="actions">
       <button class="btn-process" id="processBtn" disabled>
