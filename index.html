@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purchase Reconciliation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: #EAECF0; min-height: 100vh; display: flex;
+    align-items: center; justify-content: center; padding: 2rem 1rem; color: #111; }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.07), 0 8px 32px rgba(0,0,0,.09);
+    width: 100%; max-width: 640px; overflow: hidden; }
+  .card-body { padding: 2rem 2rem 1.75rem; }
+  .card-title { font-size: 1.3rem; font-weight: 700; margin-bottom: .35rem; letter-spacing: -.01em; }
+  .card-sub { font-size: .875rem; color: #6B7280; line-height: 1.6; margin-bottom: 1.6rem; }
+  .section-label { font-size: .65rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: #9CA3AF; margin-bottom: .5rem; }
+  .section-label.spaced { margin-top: 1.3rem; }
+  .dropzone { border: 2px dashed #C4C9D8; border-radius: 12px; background: #F8F9FC; padding: 1.4rem 1.5rem;
+    text-align: center; cursor: pointer; transition: border-color .2s, background .2s; position: relative; }
+  .dropzone:hover, .dropzone.drag-over { border-color: #7B8DB0; background: #F0F3FA; }
+  .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .dropzone-text { font-size: .9rem; color: #374151; }
+  .dropzone-text a { color: #4B6FBE; text-decoration: none; }
+  .dropzone-text a:hover { text-decoration: underline; }
+  .dropzone-hint { font-size: .78rem; color: #9CA3AF; margin-top: .25rem; }
+  .file-list { display: flex; flex-direction: column; gap: .45rem; margin-top: .6rem; }
+  .file-row { display: flex; align-items: center; gap: .5rem; background: #F3F4F6; border-radius: 8px;
+    padding: .45rem .6rem; font-size: .8rem; color: #374151; flex-wrap: wrap; }
+  .file-row .fname { flex: 1 1 180px; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-row select { font-family: inherit; font-size: .76rem; color: #111; background: #fff;
+    border: 1px solid #D1D5DB; border-radius: 6px; padding: .3rem .4rem; cursor: pointer; }
+  .file-row select.need { border-color: #E2A8A8; background: #FFF7F7; }
+  .file-row select:focus { outline: none; border-color: #7B8DB0; }
+  .file-row .remove { cursor: pointer; color: #9CA3AF; background: none; border: none; font-size: 1rem;
+    line-height: 1; padding: 0 2px; }
+  .file-row .remove:hover { color: #374151; }
+  .tol-row { display: flex; align-items: center; gap: .6rem; margin-top: 1.3rem; }
+  .tol-row label { font-size: .8rem; color: #374151; font-weight: 500; }
+  .tol-row .dollar { font-size: .85rem; color: #6B7280; }
+  .tol-row input { width: 90px; border: 1px solid #D1D5DB; border-radius: 7px; padding: .4rem .55rem;
+    font-family: inherit; font-size: .85rem; color: #111; }
+  .tol-row input:focus { outline: none; border-color: #7B8DB0; }
+  .tol-row .tol-hint { font-size: .72rem; color: #9CA3AF; }
+  .actions { display: flex; gap: .75rem; margin-top: 1.5rem; }
+  .btn-process { flex: 1; background: #4B5563; color: #fff; border: none; border-radius: 8px; padding: .7rem 1.25rem;
+    font-family: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: .5rem; transition: background .15s; }
+  .btn-process:hover:not(:disabled) { background: #1F2937; }
+  .btn-process:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-clear { background: #fff; color: #374151; border: 1px solid #D1D5DB; border-radius: 8px; padding: .7rem 1.25rem;
+    font-family: inherit; font-weight: 500; font-size: .9rem; cursor: pointer; transition: background .15s, border-color .15s; }
+  .btn-clear:hover { background: #F9FAFB; border-color: #9CA3AF; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .results { border-top: 1px solid #F3F4F6; }
+  .verdict { padding: 1.25rem 2rem 0; }
+  .verdict-badge { border-radius: 10px; padding: .85rem 1.1rem; font-size: .92rem; font-weight: 600; line-height: 1.5; }
+  .verdict-badge.ok { background: #E7F6EC; border: 1px solid #A7D8B8; color: #1E7E45; }
+  .verdict-badge.bad { background: #FDECEC; border: 1px solid #F1B5B5; color: #C0392B; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; padding: 1rem 2rem 0; }
+  .stat { background: #F8F9FC; border: 1px solid #EEF1F6; border-radius: 10px; padding: .7rem .8rem; text-align: center; }
+  .stat .num { font-size: 1.35rem; font-weight: 700; color: #111; line-height: 1.1; }
+  .stat .num.bad { color: #C0392B; }
+  .stat .lbl { font-size: .68rem; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #9CA3AF; margin-top: .2rem; }
+  .download-wrap { padding: 1.1rem 2rem 1.5rem; }
+  .btn-download { display: block; width: 100%; background: #374151; color: #fff; border: none; border-radius: 8px;
+    padding: .7rem 1.25rem; font-family: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; text-align: center;
+    text-decoration: none; transition: background .15s; }
+  .btn-download:hover { background: #1F2937; }
+  .error-item { padding: 1rem 2rem; background: #FEF2F2; border-top: 1px solid #FECACA; }
+  .error-item p { font-size: .85rem; color: #B91C1C; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(17,24,39,.5); display: none; align-items: center;
+    justify-content: center; z-index: 50; padding: 1rem; }
+  .modal { background: #fff; border-radius: 14px; max-width: 480px; width: 100%; padding: 1.5rem 1.5rem 1.25rem;
+    box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .modal-title { font-size: 1rem; font-weight: 700; color: #92400E; margin-bottom: .8rem; }
+  .modal-list { margin: 0 0 1.15rem; padding-left: 1.15rem; }
+  .modal-list li { font-size: .87rem; color: #374151; line-height: 1.55; margin-bottom: .35rem; }
+  .modal-ok { display: block; width: 100%; background: #4B5563; color: #fff; border: none; border-radius: 8px;
+    padding: .65rem; font-family: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; transition: background .15s; }
+  .modal-ok:hover { background: #1F2937; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-body">
+    <div class="card-title">Purchase Reconciliation</div>
+    <div class="card-sub">Upload the broker order exports (TickPick ACH and/or GoTickets orders) and the TicketVault Purchase Details exports. Set the platform on each file — and the broker on each order file — then reconcile. Every broker order is matched to Purchase Details by order number and checked for amount.</div>
+
+    <div class="section-label">Purchase Details</div>
+    <div class="dropzone" id="dzDetails" data-key="details">
+      <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
+      <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
+      <div class="dropzone-hint">Choose a platform per file &middot; .xlsx / .xlsm / .csv</div>
+    </div>
+    <div class="file-list" id="listDetails"></div>
+
+    <div class="section-label spaced">Broker Order Files</div>
+    <div class="dropzone" id="dzBroker" data-key="broker">
+      <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
+      <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
+      <div class="dropzone-hint">Choose a platform and broker per file &middot; .xlsx / .xlsm / .csv</div>
+    </div>
+    <div class="file-list" id="listBroker"></div>
+
+    <div class="tol-row">
+      <label for="tol">Amount tolerance</label>
+      <span class="dollar">$</span>
+      <input type="text" id="tol" value="0.05" inputmode="decimal">
+      <span class="tol-hint">amounts within this difference count as a match</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn-process" id="processBtn" disabled>
+        <span id="btnLabel">Reconcile</span>
+        <div class="spinner" id="spinner"></div>
+      </button>
+      <button class="btn-clear" id="clearBtn">Clear</button>
+    </div>
+  </div>
+  <div class="results" id="results" style="display:none;"></div>
+</div>
+
+<div class="modal-overlay" id="warnModal">
+  <div class="modal">
+    <div class="modal-title">Please review before relying on the results</div>
+    <ul class="modal-list" id="warnList"></ul>
+    <button class="modal-ok" id="warnOk">Okay</button>
+  </div>
+</div>
+
+<script>
+  const PLATFORMS = ["TickPick", "GoTickets"];
+  let BROKERS = ["Asher","Chase","GK","Grossman","Katz","Levine","Levovitz",
+                 "Pollak","Sternbuch","TL","TTG","Waxler","Y&S","YourTix"];
+  fetch('/brokers').then(r => r.json()).then(d => {
+    if (d && d.brokers && d.brokers.length) { BROKERS = d.brokers; render('broker'); }
+  }).catch(() => {});
+
+  const store = { details: [], broker: [] };
+  const processBtn = document.getElementById('processBtn');
+  const btnLabel = document.getElementById('btnLabel');
+  const spinner = document.getElementById('spinner');
+  const resultsDiv = document.getElementById('results');
+
+  const ALIAS = { katz: "Katz", ys: "Y&S", ttg: "TTG" };
+  function guessPlatform(name) {
+    const n = name.toLowerCase();
+    if (/tickpick|_ach/.test(n)) return "TickPick";
+    if (/gotix|gotickets/.test(n)) return "GoTickets";
+    return "";
+  }
+  function guessBroker(name) {
+    const prefix = name.toLowerCase().split(/[_\-\s.]/)[0];
+    if (ALIAS[prefix]) return ALIAS[prefix];
+    const hit = BROKERS.find(b => b.toLowerCase() === prefix);
+    return hit || "";
+  }
+
+  function listEl(key) { return document.getElementById(key === 'details' ? 'listDetails' : 'listBroker'); }
+
+  function setup(id) {
+    const dz = document.getElementById(id);
+    const key = dz.dataset.key;
+    const input = dz.querySelector('input[type="file"]');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); add(key, e.dataTransfer.files); });
+    input.addEventListener('change', () => { add(key, input.files); input.value = ''; });
+    dz.querySelector('.browse').addEventListener('click', e => { e.preventDefault(); input.click(); });
+  }
+
+  function add(key, fileList) {
+    [...fileList].filter(f => /\.(csv|xlsx|xlsm)$/i.test(f.name)).forEach(f => {
+      if (store[key].some(x => x.file.name === f.name && x.file.size === f.size)) return;
+      const entry = { file: f, platform: guessPlatform(f.name) };
+      if (key === 'broker') entry.broker = guessBroker(f.name);
+      store[key].push(entry);
+    });
+    render(key);
+  }
+
+  function selectHTML(options, selected, cls, placeholder) {
+    let html = `<select class="${cls}${selected ? '' : ' need'}">`;
+    html += `<option value="" ${selected ? '' : 'selected'} disabled>${placeholder}</option>`;
+    options.forEach(o => {
+      const sel = o === selected ? 'selected' : '';
+      html += `<option value="${o.replace(/"/g, '&quot;')}" ${sel}>${o}</option>`;
+    });
+    return html + `</select>`;
+  }
+
+  function render(key) {
+    const list = listEl(key);
+    list.innerHTML = '';
+    store[key].forEach((entry, i) => {
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      let html = `<span class="fname" title="${entry.file.name}">${entry.file.name}</span>`;
+      html += selectHTML(PLATFORMS, entry.platform, 'sel-plat', 'Platform…');
+      if (key === 'broker') html += selectHTML(BROKERS, entry.broker, 'sel-brk', 'Broker…');
+      html += `<button class="remove" title="Remove">&times;</button>`;
+      row.innerHTML = html;
+
+      row.querySelector('.sel-plat').addEventListener('change', e => {
+        entry.platform = e.target.value; e.target.classList.toggle('need', !entry.platform); updateBtn();
+      });
+      if (key === 'broker') {
+        row.querySelector('.sel-brk').addEventListener('change', e => {
+          entry.broker = e.target.value; e.target.classList.toggle('need', !entry.broker); updateBtn();
+        });
+      }
+      row.querySelector('.remove').addEventListener('click', () => { store[key].splice(i, 1); render(key); });
+      list.appendChild(row);
+    });
+    updateBtn();
+  }
+
+  function ready() {
+    if (!store.details.length || !store.broker.length) return false;
+    if (store.details.some(e => !e.platform)) return false;
+    if (store.broker.some(e => !e.platform || !e.broker)) return false;
+    return true;
+  }
+  function updateBtn() { processBtn.disabled = !ready(); }
+
+  const warnModal = document.getElementById('warnModal');
+  document.getElementById('warnOk').addEventListener('click', () => { warnModal.style.display = 'none'; });
+  function showWarnModal(warnings) {
+    document.getElementById('warnList').innerHTML = warnings.map(w => `<li>${w}</li>`).join('');
+    warnModal.style.display = 'flex';
+  }
+
+  ['dzDetails', 'dzBroker'].forEach(setup);
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    store.details = []; store.broker = [];
+    render('details'); render('broker');
+    resultsDiv.style.display = 'none'; resultsDiv.innerHTML = '';
+  });
+
+  processBtn.addEventListener('click', async () => {
+    if (!ready()) return;
+    processBtn.disabled = true; btnLabel.textContent = 'Reconciling…'; spinner.style.display = 'block';
+    resultsDiv.style.display = 'none'; resultsDiv.innerHTML = '';
+
+    const fd = new FormData();
+    store.details.forEach(e => { fd.append('details', e.file); fd.append('details_platform', e.platform); });
+    store.broker.forEach(e => {
+      fd.append('broker', e.file); fd.append('broker_platform', e.platform); fd.append('broker_name', e.broker);
+    });
+    fd.append('tolerance', document.getElementById('tol').value.trim() || '0.05');
+
+    try {
+      const resp = await fetch('/process', { method: 'POST', body: fd });
+      const d = await resp.json();
+      if (!resp.ok || d.error) {
+        resultsDiv.innerHTML = `<div class="error-item"><p><strong>Error:</strong> ${d.error || 'Processing failed.'}</p></div>`;
+        resultsDiv.style.display = 'block';
+      } else {
+        const ok = d.clean;
+        const verdict = ok
+          ? `All ${d.matched} orders reconciled against Purchase Details.`
+          : `${d.exceptions} exception${d.exceptions === 1 ? '' : 's'} need review — see the Exceptions tab.`;
+        resultsDiv.innerHTML = `
+          <div class="verdict"><div class="verdict-badge ${ok ? 'ok' : 'bad'}">${verdict}</div></div>
+          <div class="stat-grid">
+            <div class="stat"><div class="num">${d.total_orders}</div><div class="lbl">Orders</div></div>
+            <div class="stat"><div class="num">${d.matched}</div><div class="lbl">Matched</div></div>
+            <div class="stat"><div class="num ${d.exceptions ? 'bad' : ''}">${d.exceptions}</div><div class="lbl">Exceptions</div></div>
+          </div>
+          <div class="download-wrap"><a class="btn-download" href="${d.download_url}">Download Reconciliation Workbook</a></div>`;
+        resultsDiv.style.display = 'block';
+        if (d.warnings && d.warnings.length) showWarnModal(d.warnings);
+      }
+    } catch (err) {
+      resultsDiv.innerHTML = `<div class="error-item"><p><strong>Network error:</strong> ${err.message}</p></div>`;
+      resultsDiv.style.display = 'block';
+    } finally {
+      updateBtn(); btnLabel.textContent = 'Reconcile'; spinner.style.display = 'none';
+    }
+  });
+</script>
+</body>
+</html>
