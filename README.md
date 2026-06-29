@@ -46,8 +46,13 @@ has a platform (and every order file has a broker).
 
 ### How edge cases are handled
 
-- **Same order on multiple broker lines** (e.g. a settlement and a later reversal) are
-  **netted** to one figure per order number before comparison.
+- **Refunds & canceled orders are excluded.** A broker row with a **negative** order
+  total is a refund and isn't expected in TicketVault, so it's dropped. If that refund
+  offsets the order's original purchase **in the same file** (the order's lines net to
+  ~$0), the original purchase line is dropped too — the order was canceled. A refund
+  whose original purchase isn't in the same file only removes the refund line.
+- **Same order on multiple broker lines** are netted to one figure per order number
+  before comparison.
 - **Split orders in details** (one Ext PO # on several PO rows) are summed.
 - Amounts parse from plain numbers, `$1,234.56`, `=123.45` literals, and `(123)` negatives.
 

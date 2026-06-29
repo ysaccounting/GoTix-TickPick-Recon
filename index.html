@@ -58,6 +58,7 @@
   .stat .num { font-size: 1.35rem; font-weight: 700; color: #111; line-height: 1.1; }
   .stat .num.bad { color: #C0392B; }
   .stat .lbl { font-size: .68rem; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #9CA3AF; margin-top: .2rem; }
+  .excluded-note { padding: .7rem 2rem 0; font-size: .78rem; color: #9CA3AF; text-align: center; line-height: 1.45; }
   .download-wrap { padding: 1.1rem 2rem 1.5rem; }
   .btn-download { display: block; width: 100%; background: #374151; color: #fff; border: none; border-radius: 8px;
     padding: .7rem 1.25rem; font-family: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; text-align: center;
@@ -270,6 +271,7 @@
             <div class="stat"><div class="num">${d.matched}</div><div class="lbl">Matched</div></div>
             <div class="stat"><div class="num ${d.exceptions ? 'bad' : ''}">${d.exceptions}</div><div class="lbl">Exceptions</div></div>
           </div>
+          ${d.excluded_orders ? `<div class="excluded-note">${d.excluded_orders} refunded / canceled order${d.excluded_orders === 1 ? '' : 's'} excluded (negative platform amounts, not expected in TicketVault).</div>` : ''}
           <div class="download-wrap"><a class="btn-download" href="${d.download_url}">Download Reconciliation Workbook</a></div>`;
         resultsDiv.style.display = 'block';
         if (d.warnings && d.warnings.length) showWarnModal(d.warnings);

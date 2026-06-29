@@ -218,7 +218,43 @@ def parse_broker(rows, filename, kind, broker, platform):
 # Reconciliation
 # --------------------------------------------------------------------------- #
 
+def filter_refunds(broker_rows, tolerance):
+    """Drop refunds and fully-canceled orders before reconciliation.
+
+    A broker row with a negative Order Total is a refund and is never expected
+    in TicketVault, so it is always excluded. If, within the SAME file, that
+    refund offsets the order's original purchase (the rows for that order net to
+    ~$0), the original purchase line is excluded too — the order was canceled.
+    A refund whose original purchase is NOT in the same file only removes the
+    refund; any positive purchase lines are kept and reconciled normally.
+    Returns (kept_rows, excluded_orders_set, excluded_row_count)."""
+    eps = 0.005
+    by_file_order = defaultdict(list)
+    for r in broker_rows:
+        by_file_order[(r["file"], r["order"])].append(r)
+
+    kept, excluded_orders, excluded_rows = [], set(), 0
+    for (_file, order), rows in by_file_order.items():
+        has_refund = any((r["total"] or 0.0) < -eps for r in rows)
+        if not has_refund:
+            kept.extend(rows)
+            continue
+        net = sum((r["total"] or 0.0) for r in rows)
+        excluded_orders.add(order)
+        if abs(net) <= tolerance:
+            # fully canceled: drop refund + original purchase
+            excluded_rows += len(rows)
+        else:
+            # drop refund lines only; keep remaining positive purchase(s)
+            pos = [r for r in rows if (r["total"] or 0.0) >= -eps]
+            excluded_rows += len(rows) - len(pos)
+            kept.extend(pos)
+    return kept, excluded_orders, excluded_rows
+
+
 def reconcile(broker_rows, details, tolerance):
+    broker_rows, excluded_orders, excluded_rows = filter_refunds(broker_rows, tolerance)
+
     groups = defaultdict(lambda: {"rows": [], "net": 0.0})
     for r in broker_rows:
         g = groups[(r["platform"], r["order"])]
@@ -273,7 +309,7 @@ def reconcile(broker_rows, details, tolerance):
 
     matched.sort(key=lambda x: (x["Platform"], x["Broker"], x["Order Number"]))
     exceptions.sort(key=lambda x: (x["Issue"], x["Platform"], x["Broker"], x["Order Number"]))
-    return matched, exceptions, stats
+    return matched, exceptions, stats, len(excluded_orders), excluded_rows
 
 
 # --------------------------------------------------------------------------- #
@@ -339,7 +375,8 @@ def _emit_table(wb, title, columns, rows, *, money_cols=(), left_cols=()):
 
 
 def build_workbook(broker_rows, details, tolerance):
-    matched, exceptions, stats = reconcile(broker_rows, details, tolerance)
+    matched, exceptions, stats, excluded_orders, excluded_rows = reconcile(
+        broker_rows, details, tolerance)
     total_orders = sum(s["Orders"] for s in stats)
     total_matched = sum(s["Matched"] for s in stats)
     total_exc = sum(s["Exceptions"] for s in stats)
@@ -412,7 +449,8 @@ def build_workbook(broker_rows, details, tolerance):
     bio.seek(0)
     meta = {"total_orders": total_orders, "matched": total_matched,
             "exceptions": total_exc, "clean": total_exc == 0,
-            "files": len(stats), "stats": stats}
+            "files": len(stats), "stats": stats,
+            "excluded_orders": excluded_orders, "excluded_rows": excluded_rows}
     return bio.read(), meta
 
 
