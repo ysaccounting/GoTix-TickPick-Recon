@@ -36,13 +36,6 @@
   .file-row .remove { cursor: pointer; color: #9CA3AF; background: none; border: none; font-size: 1rem;
     line-height: 1; padding: 0 2px; }
   .file-row .remove:hover { color: #374151; }
-  .tol-row { display: flex; align-items: center; gap: .6rem; margin-top: 1.3rem; }
-  .tol-row label { font-size: .8rem; color: #374151; font-weight: 500; }
-  .tol-row .dollar { font-size: .85rem; color: #6B7280; }
-  .tol-row input { width: 90px; border: 1px solid #D1D5DB; border-radius: 7px; padding: .4rem .55rem;
-    font-family: inherit; font-size: .85rem; color: #111; }
-  .tol-row input:focus { outline: none; border-color: #7B8DB0; }
-  .tol-row .tol-hint { font-size: .72rem; color: #9CA3AF; }
   .actions { display: flex; gap: .75rem; margin-top: 1.5rem; }
   .btn-process { flex: 1; background: #4B5563; color: #fff; border: none; border-radius: 8px; padding: .7rem 1.25rem;
     font-family: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; display: flex; align-items: center;
@@ -90,21 +83,21 @@
     <div class="card-title">GoTickets/TickPick Reconciliation</div>
     <div class="card-sub">Reconcile ACH purchase reports from GoTickets and TickPick against purchase details reports from TicketVault.</div>
 
-    <div class="section-label">Purchase Details - Upload vendor-specific purchase details reports from TicketVault.</div>
-    <div class="dropzone" id="dzDetails" data-key="details">
-      <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
-      <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
-      <div class="dropzone-hint">Choose a platform per file &middot; .xlsx / .xlsm / .csv</div>
-    </div>
-    <div class="file-list" id="listDetails"></div>
-
-    <div class="section-label spaced">ACH Purchase Reports - Upload ACH purchase reports from GoTickets and TickPick.</div>
+    <div class="section-label">ACH Purchase Reports - Upload ACH purchase reports from GoTickets and TickPick.</div>
     <div class="dropzone" id="dzBroker" data-key="broker">
       <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
       <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
       <div class="dropzone-hint">Choose a platform and broker per file &middot; .xlsx / .xlsm / .csv</div>
     </div>
     <div class="file-list" id="listBroker"></div>
+
+    <div class="section-label spaced">Purchase Details - Upload vendor-specific purchase details reports from TicketVault.</div>
+    <div class="dropzone" id="dzDetails" data-key="details">
+      <input type="file" accept=".csv,.xlsx,.xlsm" multiple>
+      <div class="dropzone-text">Drag &amp; drop or <a href="#" class="browse">browse</a></div>
+      <div class="dropzone-hint">Choose a platform per file &middot; .xlsx / .xlsm / .csv</div>
+    </div>
+    <div class="file-list" id="listDetails"></div>
 
     <div class="actions">
       <button class="btn-process" id="processBtn" disabled>
@@ -126,11 +119,23 @@
 </div>
 
 <script>
-  const PLATFORMS = ["TickPick", "GoTickets"];
-  let BROKERS = ["Asher","Chase","GK","Grossman","Katz","Levine","Levovitz",
-                 "Pollak","Sternbuch","TL","TTG","Waxler","Y&S","YourTix"];
+  // Fixed amount tolerance (no UI control). Amounts within this difference count as a match.
+  const FIXED_TOLERANCE = '0.05';
+
+  const PLATFORMS = ["GoTickets", "TickPick"];
+
+  // Desired display order for the Broker dropdown. Any broker returned by /brokers
+  // that isn't in this list is appended (alphabetically) so the menu never drops names.
+  const BROKER_ORDER = ["Y&S","Grossman","Sternbuch","Pollak","Levine","Levovitz",
+                        "Chase","Asher","Katz","GK","TL","Waxler","TTG","YourTix"];
+  function orderBrokers(list) {
+    const known = BROKER_ORDER.filter(b => list.includes(b));
+    const extras = list.filter(b => !BROKER_ORDER.includes(b)).sort((a, b) => a.localeCompare(b));
+    return known.concat(extras);
+  }
+  let BROKERS = BROKER_ORDER.slice();
   fetch('/brokers').then(r => r.json()).then(d => {
-    if (d && d.brokers && d.brokers.length) { BROKERS = d.brokers; render('broker'); }
+    if (d && d.brokers && d.brokers.length) { BROKERS = orderBrokers(d.brokers); render('broker'); }
   }).catch(() => {});
 
   const store = { details: [], broker: [] };
@@ -245,7 +250,7 @@
     store.broker.forEach(e => {
       fd.append('broker', e.file); fd.append('broker_platform', e.platform); fd.append('broker_name', e.broker);
     });
-    fd.append('tolerance', document.getElementById('tol').value.trim() || '0.05');
+    fd.append('tolerance', FIXED_TOLERANCE);
 
     try {
       const resp = await fetch('/process', { method: 'POST', body: fd });
