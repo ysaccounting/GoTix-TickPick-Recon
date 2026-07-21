@@ -148,7 +148,7 @@
   const ALIAS = { katz: "Katz", ys: "Y&S", ttg: "TTG" };
   function guessPlatform(name) {
     const n = name.toLowerCase();
-    if (/tickpick|_ach/.test(n)) return "TickPick";
+    if (/tickpick|_ach|^tp[_\-]/.test(n)) return "TickPick";
     if (/gotix|gotickets/.test(n)) return "GoTickets";
     return "";
   }

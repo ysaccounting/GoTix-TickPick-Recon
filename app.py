@@ -153,7 +153,9 @@ def _detect_kind(header):
     hset = set(header)
     if "ext po #" in hset and "total cost" in hset:
         return "details"
-    if "order number" in hset and "order total" in hset:
+    # TickPick ACH: original layout uses "Order Total"; alternate layout uses
+    # "Amount" (with a "Type" column). Both key off "Order Number".
+    if "order number" in hset and ("order total" in hset or "amount" in hset):
         return "broker_tickpick"
     if "id" in hset and "order_total" in hset:
         return "broker_gotickets"
@@ -188,12 +190,25 @@ def parse_details(rows, platform):
     return out
 
 
+REFUND_TYPES = ("refund", "credit", "reversal", "chargeback", "charge back",
+                "return", "void", "cancel")
+
+
 def parse_broker(rows, filename, kind, broker, platform):
-    """Parse a broker order export. broker + platform come from the UI."""
+    """Parse a broker order export. broker + platform come from the UI.
+
+    TickPick has two layouts:
+      * original  — "Order Number" + "Order Total" (refunds are negative totals)
+      * alternate — "Order Number" + "Amount", with a "Type" column. A refund-like
+        Type (Refund/Credit/Reversal/…) forces the amount negative so the refund /
+        cancellation exclusion treats it the same as a negative Order Total.
+    """
     hidx, header = _find_header_row(rows)
+    ci_type = None
     if kind == "broker_tickpick":
         ci_ord = _col_index(header, "Order Number")
-        ci_tot = _col_index(header, "Order Total")
+        ci_tot = _col_index(header, "Order Total", "Amount")
+        ci_type = _col_index(header, "Type")
     else:
         ci_ord = _col_index(header, "id")
         ci_tot = _col_index(header, "order_total")
@@ -204,12 +219,17 @@ def parse_broker(rows, filename, kind, broker, platform):
         on = str(row[ci_ord] if ci_ord < len(row) else "" or "").strip()
         if not on:
             continue
+        total = _amount(row[ci_tot] if ci_tot < len(row) else None)
+        if ci_type is not None and total is not None:
+            typ = str(row[ci_type] if ci_type < len(row) else "" or "").strip().lower()
+            if any(k in typ for k in REFUND_TYPES):
+                total = -abs(total)
         out.append({
             "platform": platform,
             "broker": broker,
             "file": os.path.basename(filename),
             "order": on,
-            "total": _amount(row[ci_tot] if ci_tot < len(row) else None),
+            "total": total,
         })
     return out
 

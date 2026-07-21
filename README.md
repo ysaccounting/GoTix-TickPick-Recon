@@ -32,6 +32,18 @@ Both dropdowns pre-fill a best guess from the filename (e.g. `katz_tickpick_…`
 TickPick / Katz); change any that are wrong. Reconcile stays disabled until every file
 has a platform (and every order file has a broker).
 
+### Accepted broker layouts (auto-detected from the header)
+
+- **TickPick** — two layouts are accepted:
+  - `Order Number` + `Order Total` (refunds appear as negative totals), or
+  - `Order Number` + `Amount` + `Type`, where a refund-like `Type`
+    (Refund / Credit / Reversal / Chargeback / Return / Void / Cancel) marks the row
+    as a refund.
+- **GoTickets** — `id` + `order_total`.
+
+Refund rows (negative amounts, or refund-typed rows in the `Amount`/`Type` layout) are
+excluded per the rules below.
+
 ## Output tabs
 
 - **Summary** — title block, then a per-broker rollup: **Platform, Broker, Orders,
