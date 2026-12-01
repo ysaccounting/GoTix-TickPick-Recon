@@ -39,7 +39,8 @@ has a platform (and every order file has a broker).
   - `Order Number` + `Amount` + `Type`, where a refund-like `Type`
     (Refund / Credit / Reversal / Chargeback / Return / Void / Cancel) marks the row
     as a refund.
-- **GoTickets** — `id` + `order_total`.
+- **GoTickets** — `id` + `order_total`. Rows whose `order_status` is **Canceled**
+  are skipped (canceled orders aren't expected in TicketVault).
 
 Refund rows (negative amounts, or refund-typed rows in the `Amount`/`Type` layout) are
 excluded per the rules below.

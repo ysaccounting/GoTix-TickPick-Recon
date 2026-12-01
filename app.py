@@ -204,7 +204,7 @@ def parse_broker(rows, filename, kind, broker, platform):
         cancellation exclusion treats it the same as a negative Order Total.
     """
     hidx, header = _find_header_row(rows)
-    ci_type = None
+    ci_type = ci_status = None
     if kind == "broker_tickpick":
         ci_ord = _col_index(header, "Order Number")
         ci_tot = _col_index(header, "Order Total", "Amount")
@@ -212,6 +212,7 @@ def parse_broker(rows, filename, kind, broker, platform):
     else:
         ci_ord = _col_index(header, "id")
         ci_tot = _col_index(header, "order_total")
+        ci_status = _col_index(header, "order_status")
     if ci_ord is None or ci_tot is None:
         raise ValueError(f"{os.path.basename(filename)}: order-number / total columns not found.")
     out = []
@@ -219,6 +220,11 @@ def parse_broker(rows, filename, kind, broker, platform):
         on = str(row[ci_ord] if ci_ord < len(row) else "" or "").strip()
         if not on:
             continue
+        # GoTickets: skip canceled orders — they aren't expected in TicketVault.
+        if ci_status is not None:
+            status = str(row[ci_status] if ci_status < len(row) else "" or "").strip().lower()
+            if status == "canceled" or status == "cancelled":
+                continue
         total = _amount(row[ci_tot] if ci_tot < len(row) else None)
         if ci_type is not None and total is not None:
             typ = str(row[ci_type] if ci_type < len(row) else "" or "").strip().lower()
